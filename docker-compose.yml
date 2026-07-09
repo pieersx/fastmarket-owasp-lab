@@ -1,0 +1,44 @@
+services:
+  app:
+    build: .
+    container_name: fastmarket_app
+    ports:
+      - "8080:80"
+    env_file:
+      - .env.example
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - fastmarket_net
+
+  db:
+    image: mysql:8.4
+    container_name: fastmarket_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret
+      MYSQL_DATABASE: fastmarket
+      MYSQL_USER: fastmarket_user
+      MYSQL_PASSWORD: fastmarket_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot_secret --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - fastmarket_net
+
+volumes:
+  db_data:
+
+networks:
+  fastmarket_net:
+    driver: bridge
